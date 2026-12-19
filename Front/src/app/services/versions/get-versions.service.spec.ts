@@ -4,6 +4,7 @@ import { GetVersionsService } from './get-versions.service';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { GET_VERSIONS_LOL_DRAGON_URL } from '../../common/constants/api-urls';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 describe('GetVersionsService', () => {
   let service: GetVersionsService;
@@ -23,18 +24,19 @@ describe('GetVersionsService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should call getAllVersionsLol and return a list of all versions as string []', () => {
+  it('should return the last Lol version', () => {
     // GIVEN
-    const versions = ['15.11.1', '15.11.0'];
+    const version = '15.11.1';
 
     // WHEN
-    service.getAllVersionsLol().subscribe((res) => {
-      expect(res).toBe(versions);
+    service.getLastVersionLol().subscribe((res) => {
+      expect(res).toBe(version);
     });
 
     // THEN
-    const req = httpMock.expectOne(GET_VERSIONS_LOL_DRAGON_URL);
+    const url = environment.apiBaseUrl + '/versions/last';
+    const req = httpMock.expectOne(url);
     expect(req.request.method).toBe('GET');
-    req.flush(versions);
+    req.flush(version);
   });
 });

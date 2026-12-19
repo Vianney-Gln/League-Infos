@@ -23,11 +23,11 @@ export class App implements OnInit, OnDestroy {
 
   ngOnInit() {
     this.getVersionsService
-      .getAllVersionsLol()
+      .getLastVersionLol()
       .pipe(
-        switchMap((versions) => {
-          this.getVersionsService.lastVersionlolDTOSignal.set(versions[0]);
-          return this.getChampionService.getAllChampionsInfos(versions[0]);
+        switchMap((version) => {
+          this.getVersionsService.lastVersionlolDTOSignal.set(version);
+          return this.getChampionService.getAllChampionsInfos(version);
         }),
       )
       .subscribe({

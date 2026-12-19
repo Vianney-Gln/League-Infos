@@ -1,7 +1,7 @@
 import { Injectable, signal, WritableSignal } from '@angular/core';
 import { Observable } from 'rxjs';
-import { GET_VERSIONS_LOL_DRAGON_URL } from '../../common/constants/api-urls';
 import { HttpClient } from '@angular/common/http';
+import { environment } from '../../../environments/environment';
 
 @Injectable({
   providedIn: 'root',
@@ -11,7 +11,8 @@ export class GetVersionsService {
 
   lastVersionlolDTOSignal: WritableSignal<string> = signal<string>('');
 
-  getAllVersionsLol(): Observable<string[]> {
-    return this.http.get<string[]>(GET_VERSIONS_LOL_DRAGON_URL);
+  getLastVersionLol(): Observable<string> {
+    const url = environment.apiBaseUrl + '/versions/last';
+    return this.http.get(url, { responseType: 'text' });
   }
 }

@@ -71,4 +71,23 @@ class DataDragonServiceTest {
         verify(restTemplate).exchange(DataDragonUrls.DDRAGON_GET_CHAMPIONS_API_URL.formatted("1.10"), HttpMethod.GET, null, ChampionDataDTO.class);
     }
 
+    @Test
+    @DisplayName("Should return null if data dragon is down")
+    void getChampionsLol_fail_1() {
+        // GIVEN
+        when(restTemplate.exchange(
+                DataDragonUrls.DDRAGON_GET_CHAMPIONS_API_URL.formatted("1.10"),
+                HttpMethod.GET,
+                null,
+                ChampionDataDTO.class))
+                .thenThrow(new RuntimeException());
+
+        // WHEN
+        ChampionDataDTO result = dataDragonService.getChampionsLol("1.10");
+
+        // THEN
+        assertThat(result).isNull();
+        verify(restTemplate).exchange(DataDragonUrls.DDRAGON_GET_CHAMPIONS_API_URL.formatted("1.10"), HttpMethod.GET, null, ChampionDataDTO.class);
+    }
+
 }

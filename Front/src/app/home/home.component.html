@@ -12,7 +12,7 @@
       </select>
     </div>
   </div>
-  @if(listChampions().length){
+  @if(listChampions()?.length){
   <div class="row mt-4">
     @for (champion of listChampions(); track champion.id) {
     <div class="m-1 card champion-card text-white overflow-hidden position-relative">
@@ -23,7 +23,7 @@
     </div>
     }
   </div>
-  } @if(!listChampions().length && champsErrorMsg){
+  } @if(!listChampions()?.length && champsErrorMsg){
   <p data-test="error-message-free-champs" class="error-message ms-3 p-2">{{ champsErrorMsg }}</p>
   }
 </div>

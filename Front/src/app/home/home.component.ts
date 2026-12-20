@@ -1,7 +1,6 @@
-import { Component, computed, effect, OnDestroy, OnInit, Signal, signal, WritableSignal } from '@angular/core';
+import { Component, computed, OnDestroy, OnInit, Signal, signal, WritableSignal } from '@angular/core';
 import { GetChampionsService } from '../services/champions/get-champions.service';
-import { FreeChampionsDTO } from '../common/models/freeChampionsDTO';
-import { Champion, ChampionData } from '../common/models/championsInfos';
+import { Champion } from '../common/models/championsInfos';
 import { CommonModule } from '@angular/common';
 import { NgbModule } from '@ng-bootstrap/ng-bootstrap';
 import { HeroComponent } from './hero/hero.component';
@@ -17,12 +16,17 @@ import { CHAMPS_ERRORS } from '../common/constants/errors';
   styleUrls: ['./home.component.scss'],
 })
 export class HomeComponent implements OnInit, OnDestroy {
-  constructor(private getChampionService: GetChampionsService, private getVersionsService: GetVersionsService) {}
+  constructor(
+    private getChampionService: GetChampionsService,
+    private getVersionsService: GetVersionsService,
+  ) {}
 
   freeChampionSubscription: Subscription | null = null;
-  freeChampionsDTOSignal: WritableSignal<FreeChampionsDTO | null> = signal<FreeChampionsDTO | null>(null);
+
   freeChampionsDataSignal: WritableSignal<Champion[] | null> = signal<Champion[] | null>(null);
   freeChampionsForBeginnersDataSignal: WritableSignal<Champion[] | null> = signal<Champion[] | null>(null);
+  allChampionDataSignal: WritableSignal<Champion[] | null> = signal<Champion[] | null>(null);
+
   isFreeChampsErrorSignal!: Signal<boolean>;
   lastVersionLolSignal: Signal<string> = signal('');
   champsErrorMsg = '';
@@ -41,39 +45,37 @@ export class HomeComponent implements OnInit, OnDestroy {
   ];
 
   champMode = signal<'all' | 'free' | 'freeBeginners' | string>('free');
-  listChampions = computed<Champion[]>(() => {
-    const championData = this.getChampionService.championDataSignal();
-    if (!championData) return [];
-
+  listChampions = computed<Champion[] | undefined>(() => {
     switch (this.champMode()) {
       case 'free':
         return this.freeChampionsDataSignal() ? this.freeChampionsDataSignal()! : [];
       case 'freeBeginners':
         return this.freeChampionsForBeginnersDataSignal() ? this.freeChampionsForBeginnersDataSignal()! : [];
       case 'all':
-        return Object.values(championData.data);
-      default:
-        return Object.values(championData.data).filter((c) => c.tags.includes(this.champMode()));
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()! : [];
+      case 'Fighter':
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()!.filter((c) => c.tags.includes('Fighter')) : [];
+      case 'Assassin':
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()!.filter((c) => c.tags.includes('Assassin')) : [];
+      case 'Mage':
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()!.filter((c) => c.tags.includes('Mage')) : [];
+      case 'Marksman':
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()!.filter((c) => c.tags.includes('Marksman')) : [];
+      case 'Support':
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()!.filter((c) => c.tags.includes('Support')) : [];
+      case 'Tank':
+        return this.allChampionDataSignal() ? this.allChampionDataSignal()!.filter((c) => c.tags.includes('Tank')) : [];
     }
   });
 
   ngOnInit() {
     this.isFreeChampsErrorSignal = this.getChampionService.isFreeChampErrorSignal;
     this.lastVersionLolSignal = this.getVersionsService.lastVersionlolDTOSignal;
-    this.freeChampionSubscription = this.getChampionService.getFreeChampions().subscribe({
-      next: (freeChamp) => {
-        const freeChampNames: string[] = this.findChampionsNameByIds(freeChamp, false);
-        const freeChampNamesForBeginners: string[] = this.findChampionsNameByIds(freeChamp, true);
-        this.freeChampionsDTOSignal.set(freeChamp);
-
-        freeChampNames.forEach((freeChampName) => {
-          this.findChampDataFreeByNames(freeChampName, false);
-        });
-
-        freeChampNamesForBeginners.forEach((freeChampName) => {
-          this.findChampDataFreeByNames(freeChampName, true);
-        });
-
+    this.freeChampionSubscription = this.getChampionService.getChampionsPerCategories().subscribe({
+      next: (champs) => {
+        this.freeChampionsDataSignal.set(champs.free);
+        this.freeChampionsForBeginnersDataSignal.set(champs.freeForBeginners);
+        this.allChampionDataSignal.set(champs.all);
         this.displayFreeChamps();
       },
       error: (err) => {
@@ -84,52 +86,12 @@ export class HomeComponent implements OnInit, OnDestroy {
     });
   }
 
-  private findChampionsNameByIds(freeChamp: FreeChampionsDTO, isBeginner: boolean): string[] {
-    const dataFreeChampionsDDragon = this.getChampionService.championDataSignal()?.data;
-    const actualfreeChampionsIds = isBeginner ? freeChamp.freeChampionIdsForNewPlayers : freeChamp.freeChampionIds;
-
-    let freeChampionsName: string[] = [];
-
-    if (dataFreeChampionsDDragon) {
-      Object.values(dataFreeChampionsDDragon).forEach((val) => {
-        actualfreeChampionsIds?.forEach((freeChampId) => {
-          if (val.key.toString() === freeChampId.toString()) {
-            freeChampionsName.push(val.id);
-          }
-        });
-      });
-    }
-    return freeChampionsName;
-  }
-
-  private findChampDataFreeByNames(freeChampNames: string, isBeginner: boolean) {
-    const dataFreeChampionsDDragon = this.getChampionService.championDataSignal()?.data;
-    if (dataFreeChampionsDDragon) {
-      if (isBeginner) {
-        this.freeChampionsForBeginnersDataSignal.update((curr) => {
-          const filtered = Object.values(dataFreeChampionsDDragon).filter((champion: Champion) => champion.id === freeChampNames);
-          return curr ? [...curr, ...filtered] : [...filtered];
-        });
-      } else {
-        this.freeChampionsDataSignal.update((curr) => {
-          const filtered = Object.values(dataFreeChampionsDDragon).filter((champion: Champion) => champion.id === freeChampNames);
-          return curr ? [...curr, ...filtered] : [...filtered];
-        });
-      }
-    }
-  }
-
   sortTypeChamp(event: Event) {
     const select = event.target as HTMLSelectElement;
     const type = select.selectedOptions[0].getAttribute('value');
-    const championData = this.getChampionService.championDataSignal();
-
-    if (!championData) {
-      return;
-    }
 
     if (!type) {
-      this.displayAllChamps(championData);
+      this.displayAllChamps();
       return;
     }
 
@@ -141,16 +103,16 @@ export class HomeComponent implements OnInit, OnDestroy {
         this.displayFreeChampsBeginners();
         break;
       default:
-        this.displayChampsFilteredByType(championData, type);
+        this.displayChampsFilteredByType(type);
     }
   }
 
-  private displayAllChamps(championData: ChampionData) {
+  private displayAllChamps() {
     this.champMode.set('all');
     this.libelleTypeChamps = `Tous les champions`;
   }
 
-  private displayChampsFilteredByType(championData: ChampionData, type: string) {
+  private displayChampsFilteredByType(type: string) {
     this.champMode.set(type);
     this.libelleTypeChamps = `Champions - ${type}`;
   }

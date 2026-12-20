@@ -2,9 +2,8 @@ import { TestBed } from '@angular/core/testing';
 import { GetChampionsService } from './get-champions.service';
 import { provideHttpClient, withInterceptorsFromDi } from '@angular/common/http';
 import { environment } from '../../../environments/environment';
-import { FreeChampionsDTO } from '../../common/models/freeChampionsDTO';
-import { ChampionData } from '../../common/models/championsInfos';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { ChampionPerCategorieDTO } from '../../common/models/ChampionPerCategorieDTO';
 
 describe('GetChampionsService', () => {
   let service: GetChampionsService;
@@ -24,47 +23,26 @@ describe('GetChampionsService', () => {
     expect(service).toBeTruthy();
   });
 
-  it('should call getFreeChampions with correct URL and headers', () => {
+  it('should call getChampionsPerCategories with correct URL and headers', () => {
     // GIVEN
-    const mockResponse: FreeChampionsDTO = {
-      freeChampionIds: [1, 2, 3],
-      maxNewPlayerLevel: 10,
-      freeChampionIdsForNewPlayers: [4, 5, 6],
-    } as FreeChampionsDTO;
+    const mockResponse: ChampionPerCategorieDTO = {
+      free: [],
+      freeForBeginners: [],
+      all: [],
+    } as ChampionPerCategorieDTO;
 
     // WHEN
-    service.getFreeChampions().subscribe((res) => {
-      expect(res.freeChampionIds).toEqual([1, 2, 3]);
-      expect(res.maxNewPlayerLevel).toEqual(10);
-      expect(res.freeChampionIdsForNewPlayers).toEqual([4, 5, 6]);
+    service.getChampionsPerCategories().subscribe((res) => {
+      expect(res.free).toEqual([]);
+      expect(res.freeForBeginners).toEqual([]);
+      expect(res.all).toEqual([]);
     });
 
     // THEN
-    const url = environment.apiBaseUrl + '/champions/free';
+    const url = environment.apiBaseUrl + '/champions/per-categories';
     const req = httpMock.expectOne(url);
     expect(req.request.method).toBe('GET');
     req.flush(mockResponse);
-  });
-
-  it('should call getAllChampionsInfos with correct URL', () => {
-    // GIVEN
-    const mockResponse: ChampionData = { type: 'test', format: 'format', version: '4', data: { testChampion: {} as any } } as ChampionData;
-
-    // WHEN
-    service.getAllChampionsInfos('15.11.1').subscribe((res) => {
-      expect(res.type).toEqual('test');
-      expect(res.format).toEqual('format');
-      expect(res.version).toEqual('4');
-    });
-
-    // THEN
-    const req = httpMock.expectOne('https://ddragon.leagueoflegends.com/cdn/15.11.1/data/fr_FR/champion.json');
-    expect(req.request.method).toBe('GET');
-    req.flush(mockResponse);
-  });
-
-  it('should have championDataSignal initialized as null', () => {
-    expect(service.championDataSignal()).toBeNull();
   });
 
   it('should have isFreeChampErrorSignal initialized as false', () => {

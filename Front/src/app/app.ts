@@ -2,7 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { GetChampionsService } from './services/champions/get-champions.service';
 import { NavigationComponent } from './navigation/navigation-component';
-import { Subscription, switchMap, tap } from 'rxjs';
+import { Subscription } from 'rxjs';
 import { GetVersionsService } from './services/versions/get-versions.service';
 
 @Component({
@@ -22,23 +22,14 @@ export class App implements OnInit, OnDestroy {
   ChampioninfosSubscription: Subscription | null = null;
 
   ngOnInit() {
-    this.getVersionsService
-      .getLastVersionLol()
-      .pipe(
-        switchMap((version) => {
-          this.getVersionsService.lastVersionlolDTOSignal.set(version);
-          return this.getChampionService.getAllChampionsInfos(version);
-        }),
-      )
-      .subscribe({
-        next: (data) => {
-          this.getChampionService.championDataSignal.set(data);
-        },
-        error: (error) => {
-          this.getChampionService.isFreeChampErrorSignal.set(true);
-          console.log(error);
-        },
-      });
+    this.getVersionsService.getLastVersionLol().subscribe({
+      next: (data) => {
+        this.getVersionsService.lastVersionlolDTOSignal.set(data);
+      },
+      error: (error) => {
+        console.log(error);
+      },
+    });
   }
 
   ngOnDestroy(): void {

@@ -1,8 +1,9 @@
 package com.league.league_infos.controllers;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.league.league_infos.dto.FreeChampionsDTO;
+import com.league.league_infos.dto.ChampionsPerCategorieDTO;
 import com.league.league_infos.dto.ddragon.ChampionDTO;
+import com.league.league_infos.services.handler.ChampionsHandler;
 import com.league.league_infos.services.handler.MostRecentChampionHandler;
 import com.league.league_infos.services.riot.RiotChampionsService;
 import org.junit.jupiter.api.DisplayName;
@@ -32,6 +33,9 @@ class ChampionsControllerTest {
     @MockitoBean
     private MostRecentChampionHandler mostRecentChampionHandler;
 
+    @MockitoBean
+    private ChampionsHandler championsHandler;
+
     @Autowired
     private ObjectMapper objectMapper;
 
@@ -39,18 +43,19 @@ class ChampionsControllerTest {
     @DisplayName("should return dto and status Ok")
     void getFreeChampions_succes() throws Exception {
         // GIVEN
-        FreeChampionsDTO dto = new FreeChampionsDTO();
-        dto.setFreeChampionIdsForNewPlayers(List.of(1, 2, 3));
-        dto.setFreeChampionIds(List.of(101, 102));
+        ChampionsPerCategorieDTO championsPerCategorieDTO = new ChampionsPerCategorieDTO();
+        championsPerCategorieDTO.setFree(List.of());
+        championsPerCategorieDTO.setFreeForBeginners(List.of());
+        championsPerCategorieDTO.setAll(List.of());
 
-        when(riotChampionsService.getFreeChampionsInfos()).thenReturn(dto);
+        when(championsHandler.getChampionsPerCategorie()).thenReturn(championsPerCategorieDTO);
 
         // WHEN + THEN
-        mockMvc.perform(get("/champions/free"))
+        mockMvc.perform(get("/champions/per-categories"))
                 .andExpect(status().isOk())
-                .andExpect(content().json(objectMapper.writeValueAsString(dto)));
+                .andExpect(content().json(objectMapper.writeValueAsString(championsPerCategorieDTO)));
 
-        verify(riotChampionsService, times(1)).getFreeChampionsInfos();
+        verify(championsHandler, times(1)).getChampionsPerCategorie();
     }
 
     @Test
